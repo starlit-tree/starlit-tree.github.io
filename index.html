@@ -175,7 +175,7 @@
     <div class="msg" style="font-size:16px;text-align:left;line-height:1.9">✅ 祝福最多 15 則（免費版 3 則）<br>✅ 專屬連結沒有浮水印<br>✅ 錄 MP4 影片（含音樂和合照）<br>✅ QR Code 小卡<br>⏳ 有效到 2027/1/31，期間可以做很多張</div>
     <div class="tip" id="ulHow" style="font-size:15px"></div>
     <a class="btn sub" id="ulContact" target="_blank" rel="noopener" hidden>💬 到 IG 私訊購買</a>
-    <label class="f">已經有解鎖碼了？貼在這裡<input id="ulCode" placeholder="ST-開頭的一串碼" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="f">已經有解鎖連結？直接點它就好。或把連結／解鎖碼貼在這裡<input id="ulCode" placeholder="貼上解鎖連結或解鎖碼" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <button class="btn main" id="ulGo">解鎖</button>
     <div class="tip" id="ulMsg"></div>
     <button class="btn ghost" data-close>先不用</button>
@@ -773,7 +773,7 @@ $("btnQR").onclick=async()=>{if(!PAID){openUnlock("QR Code 小卡是完整版的
 
 /* ---------- 解鎖碼（數位簽章驗證）---------- */
 const PUB={"kty": "EC", "crv": "P-256", "x": "1cSr4ROnYcnj4ieAdwen6cG9yD5EtNYbdZZhSPZgkvY", "y": "d8jEeoCSrHtMUyyLSc9F-4yv3xCrXatVQwZxZAiI1Qk"};
-const SHOP={price:"NT$149",how:"私訊 IG @starlit_tree，轉帳 NT$149 後會收到一組解鎖碼，貼到下面就能用",url:"https://www.instagram.com/starlit_tree/"};
+const SHOP={price:"NT$149",how:"私訊 IG @starlit_tree，付款 NT$149 後會收到一條解鎖連結，點一下就自動解鎖",url:"https://www.instagram.com/starlit_tree/"};
 const ub=x=>{let b=x.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";return Uint8Array.from(atob(b),ch=>ch.charCodeAt(0))};
 const bu=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const ECA={name:"ECDSA",namedCurve:"P-256"},ECS={name:"ECDSA",hash:"SHA-256"};
@@ -800,7 +800,7 @@ function planUI(){if(IM)return;$("planTxt").innerHTML=PAID?`✅ 已解鎖完整�
 function openUnlock(why){$("ulWhy").textContent=why||"";$("ulHow").textContent=SHOP.how;$("ulContact").hidden=!SHOP.url;if(SHOP.url)$("ulContact").href=SHOP.url;$("ulMsg").textContent="";open("mUnlock")}
 $("btnUnlock").onclick=()=>openUnlock("");
 document.addEventListener("input",e=>{if(!IM&&e.target.id!=="shortUrl"&&e.target.id!=="ulCode"){lastLink="";$("linkOut").value=""}},true);
-$("ulGo").onclick=async()=>{const c=$("ulCode").value.trim();$("ulMsg").textContent="驗證中…";const v=await verifyCode(c);
+$("ulGo").onclick=async()=>{const c=(($("ulCode").value.match(/ST-[A-Za-z0-9_-]+/)||[""])[0]);$("ulMsg").textContent="驗證中…";const v=await verifyCode(c);
   if(v&&v.ok){setPaid(c,v);$("ulMsg").textContent="🎉 解鎖成功！";setTimeout(close,900)}
   else $("ulMsg").textContent=v&&v.expired?"這組解鎖碼已經過期了":"解鎖碼不正確，請確認有沒有完整複製（ST- 開頭）"};
 
@@ -838,7 +838,11 @@ if(/debug/.test(location.search))window.__dbg={hits:()=>hits,PH:()=>PH,paid:()=>
   else if(!MAKER){DEMO=true;const T=TPL.couple,slots=[1,4,8];startRecipient({to:"你",from:"小編",tree:"emerald",music:"wishmix",endText:"這是一封示範聖誕信。把你想說的話，也藏進一棵聖誕樹裡吧 🎄",endDate:"",photo:"",ostyle:"mix",
     wishes:[["聖誕快樂！願你新的一年天天都有好事發生 ✨","star",4],["謝謝你這一年的努力，辛苦了","heart",10],["明年也要一起吃很多好吃的 🍜","gift",0]].map(([text,type,ci],j)=>({text,from:"小編",type,color:COLORS[ci],slot:slots[j]}))});
     $("rReply").hidden=true;$("rReply").style.display="none"}
-  else{const c=(()=>{try{return localStorage.getItem("st_code")||""}catch(e){return ""}})();if(c){const v=await verifyCode(c);if(v&&v.ok)setPaid(c,v)}planUI()}})();
+  else{const um=location.hash.match(/^#u=(ST-[A-Za-z0-9_-]+)/);let fresh=false;
+    if(um){const v=await verifyCode(um[1]);try{history.replaceState(null,"",location.pathname)}catch(e){}
+      if(v&&v.ok){setPaid(um[1],v);fresh=true}else{planUI();openUnlock("");$("ulMsg").textContent=v&&v.expired?"這個解鎖連結已經過期了":"這個解鎖連結不完整，請確認有沒有整條複製"}}
+    if(!fresh){const c=(()=>{try{return localStorage.getItem("st_code")||""}catch(e){return ""}})();if(c){const v=await verifyCode(c);if(v&&v.ok)setPaid(c,v)}}
+    planUI();if(fresh)$("planTxt").innerHTML="🎉 <b>解鎖成功！</b>已經是完整版了（有效到 "+PAIDEXP+"）<br>最多 15 則祝福・無浮水印・MP4 影片・QR 小卡"}})();
 
 document.fonts.ready.finally(()=>{t0=reduce?-1e9:performance.now();requestAnimationFrame(loop)});
 }
