@@ -369,7 +369,7 @@ function endCard(c,a,fin){
   const fs=TALL?54:40,lh=fs*1.42;c.font=`${fs}px 'Chiron GoRound TC','PingFang TC',sans-serif`;
   const body=st.endText?wrap(c,st.endText,TALL?860:880):[];
   const foot="— "+(st.from||"")+(st.endDate&&!photoImg?"　"+st.endDate:"");
-  const bw=TALL?980:960,bh=40+fs*1.25+(body.length?14+body.length*lh:0)+fs*1.5;
+  const bw=TALL?980:960,bh=40+fs*1.25+(body.length?14+body.length*lh:0)+(st.from||st.endDate?fs*1.5:fs*.5);
   const cy=IM?Math.min(TALL?CAPY+(body.length>1?30:0):H-24-bh/2,H-RES-bh/2):TALL?Math.min(CAPY+(body.length>1?30:0),H-40-bh/2):H-24-bh/2;
   endCard.top=cy-bh/2;
   c.globalAlpha=a;c.fillStyle="rgba(8,14,34,.7)";rr(c,CX-bw/2,cy-bh/2,bw,bh,30);c.fill();c.strokeStyle="rgba(255,217,138,.55)";c.lineWidth=2;c.stroke();
