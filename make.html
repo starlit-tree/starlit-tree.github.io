@@ -74,6 +74,7 @@
   #rBottom{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:stretch}
   #rEnd{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #rEnd .wide{grid-column:1/-1}
+  #rEnd .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:12px 8px}
   [hidden]{display:none!important}
   a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
   #hearts{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
@@ -353,7 +354,7 @@ function endCard(c,a,fin){
     const pk=ease((fin-500)/700);
     if(pk>0){
       c.save();c.globalAlpha=.5*pk*a;c.fillStyle="#040814";c.fillRect(0,0,W,H);c.restore();
-      const pw=TALL?600:460,ph=pw*1.17,cy=TALL?TOP+HT*.45:TOP+HT*.4;
+      let pw=TALL?600:460,ph=pw*1.17,cy=TALL?TOP+HT*.45:TOP+HT*.4;const lim=(endCard.top||H)-40,top0=H*(TALL?.13:.08);if(cy+ph/2>lim){ph=Math.min(ph,lim-top0);pw=ph/1.17;cy=lim-ph/2}
       c.save();c.globalAlpha=a*Math.min(1,pk*1.5);c.translate(CX,cy);c.rotate(-.05);c.scale(.75+.25*pk,.75+.25*pk);
       c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=40;c.fillStyle="#fffaf0";rr(c,-pw/2,-ph/2,pw,ph,10);c.fill();c.shadowBlur=0;
       const iw=pw-48,ix=-iw/2,iy=-ph/2+24,im=photoImg,sq=Math.min(im.naturalWidth,im.naturalHeight);
@@ -366,7 +367,8 @@ function endCard(c,a,fin){
   const body=st.endText?wrap(c,st.endText,TALL?860:880):[];
   const foot="— "+(st.from||"")+(st.endDate&&!photoImg?"　"+st.endDate:"");
   const bw=TALL?980:960,bh=40+fs*1.25+(body.length?14+body.length*lh:0)+fs*1.5;
-  const cy=TALL?Math.min(CAPY+(body.length>1?30:0),H-40-bh/2,IM?H-470-bh/2:1e9):H-24-bh/2;
+  const cy=IM?Math.min(TALL?CAPY+(body.length>1?30:0):H-24-bh/2,H-RES-bh/2):TALL?Math.min(CAPY+(body.length>1?30:0),H-40-bh/2):H-24-bh/2;
+  endCard.top=cy-bh/2;
   c.globalAlpha=a;c.fillStyle="rgba(8,14,34,.7)";rr(c,CX-bw/2,cy-bh/2,bw,bh,30);c.fill();c.strokeStyle="rgba(255,217,138,.55)";c.lineWidth=2;c.stroke();
   c.textAlign="center";let y=cy-bh/2+28+fs*1.05;
   c.fillStyle="#ffd98a";c.font=`600 ${Math.round(fs*1.08)}px 'Chiron GoRound TC','PingFang TC',sans-serif`;c.fillText(`${st.to?st.to+"，":""}聖誕快樂！🎄`,CX,y);
@@ -823,15 +825,23 @@ function rUI(t){
   if(s!==rState){rState=s;$("rFinal").hidden=s!=="final";$("rEnd").hidden=s!=="end"}
 }
 function hearts(n){const box=$("hearts");for(let i=0;i<n;i++){const e=document.createElement("span");e.textContent=["❤️","💛","💖","🤍","🎄"][i%5];e.style.left=(8+Math.random()*84)+"%";e.style.setProperty("--dx",(Math.random()*160-80)+"px");e.style.animationDelay=(Math.random()*.4)+"s";box.appendChild(e);setTimeout(()=>e.remove(),3000)}}
+let RES=40;
+function fitBtns(){document.querySelectorAll("#rEnd .btn").forEach(b=>{b.style.fontSize="";let f=17;while(b.scrollWidth>b.clientWidth+1&&f>12){f--;b.style.fontSize=f+"px"}})}
+function measureRes(){if(!IM)return;const rb=$("rBottom"),re=$("rEnd"),wasH=re.hidden,rf=$("rFinal").hidden;
+  const r=pcv.getBoundingClientRect(),sc=Math.min(r.width/pcv.width,r.height/pcv.height),dw=pcv.width*sc,dh=pcv.height*sc,gx=(r.width-dw)/2,gy=(r.height-dh)/2;
+  rb.style.left=(r.left+gx)+"px";rb.style.right=(innerWidth-r.right+gx)+"px";
+  re.style.visibility="hidden";re.hidden=false;$("rFinal").hidden=true;fitBtns();const h=rb.offsetHeight;re.hidden=wasH;$("rFinal").hidden=rf;re.style.visibility="";
+  RES=Math.max(40,(h-gy+24)*1080/dw)}
+addEventListener("resize",()=>setTimeout(measureRes,50));
 function startRecipient(data){
   IM=true;NOSAVE=true;Object.assign(st,data);loadPhoto();build();
   document.body.classList.add("recipient");document.title=`給${st.to||"你"}的一封聖誕信`;
-  const who=st.from||"寄件人";$("rHug").textContent=`🤗 給${who}一個擁抱`;$("rReply").textContent=`💌 回覆${who}`;
+  const who=st.from||"寄件人";const sh=Array.from(who).length<=4;$("rHug").textContent=sh?`🤗 給${who}一個擁抱`:"🤗 給個擁抱";$("rReply").textContent=sh?`💌 回覆${who}`:"💌 回覆";
   $("rReply").href="https://line.me/R/share?text="+encodeURIComponent(`我收到你的聖誕信了！🎄 謝謝你～給你一個大大的擁抱 🤗\n—— ${st.to||""}`);
   const cta=$("rCta");cta.href=siteBase()+"make.html";$("rExpCta").href=siteBase()+"make.html";
   if(EXPIRED){$("rExp").hidden=false;$("rBottom").hidden=true;letter=false;document.title="這封聖誕信過期了"}
   if(LINKPAID&&!DEMO){cta.textContent="把你的話也藏進一棵聖誕樹 ✨";cta.className="tip wide";cta.style.cssText="display:block;text-align:center;color:#e9d9b8;text-decoration:underline;padding:8px"}
-  $("rctl").hidden=false;openPlay();ensureFonts();
+  $("rctl").hidden=false;openPlay();ensureFonts();requestAnimationFrame(()=>requestAnimationFrame(measureRes));document.fonts.ready.then(()=>setTimeout(measureRes,100));
 }
 $("rFinal").onclick=()=>{finT=performance.now();rState="";hearts(8)};
 $("rHug").onclick=()=>{hearts(30);try{const a=ensureAudio();if(a){[0,1,2].forEach(k=>boxNote(a,master,a.currentTime+k*.13,[76,79,84][k],.6))}}catch(e){}};
