@@ -98,8 +98,9 @@
   <div class="names">
     <label class="f">回憶日期／一句註記<input id="endDate" maxlength="20" placeholder="例：2021.12.24 第一次約會"></label>
     <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#c9b998;text-align:center">一張合照（可空白）
-      <div style="display:flex;gap:6px"><button type="button" class="chip" id="btnPhoto" style="flex:1">📷 選照片</button><button type="button" class="chip" id="btnPhotoDel" style="display:none" aria-label="移除照片">✕</button></div></div>
+      <div style="display:flex;gap:6px;align-items:center"><img id="photoThumb" alt="已選的照片" style="width:44px;height:44px;border-radius:10px;object-fit:cover;display:none;border:1.5px solid var(--gold)"><button type="button" class="chip" id="btnPhoto" style="flex:1">📷 選照片</button><button type="button" class="chip" id="btnPhotoDel" style="display:none" aria-label="移除照片">✕</button></div></div>
   </div>
+  <div class="tip" id="photoMsg"></div>
   <input type="file" id="photoIn" accept="image/*" hidden>
   <div class="chips" id="treeChips"></div>
   <div class="chips" id="musicChips"></div>
@@ -178,7 +179,7 @@
 
 <div class="mask" id="mOut">
   <div class="sheet">
-    <h2>你的聖誕賀卡 🎄</h2>
+    <h2 id="outTitle">你的聖誕賀卡 🎄</h2>
     <img id="preview" alt="聖誕賀卡預覽">
     <div class="tip" id="outTip">手機上可以長按圖片儲存，再用 LINE 傳給對方</div>
     <button class="btn main" id="btnShare">儲存圖片</button>
@@ -490,13 +491,16 @@ $("fromName").oninput=e=>{st.from=e.target.value.trim();save()};
 $("endText").value=st.endText||"";$("endDate").value=st.endDate||"";
 $("endText").oninput=e=>{st.endText=e.target.value.trim();save();updRec();ensureFonts&&ensureFonts()};
 $("endDate").oninput=e=>{st.endDate=e.target.value.trim();save();ensureFonts&&ensureFonts()};
-function photoUI(){$("btnPhoto").textContent=st.photo?"✅ 已選照片":"📷 選照片";$("btnPhotoDel").style.display=st.photo?"":"none"}
+function photoUI(){$("btnPhoto").textContent=st.photo?"換一張":"📷 選照片";$("photoThumb").style.display=st.photo?"":"none";if(st.photo)$("photoThumb").src=st.photo;$("btnPhotoDel").style.display=st.photo?"":"none"}
 $("btnPhoto").onclick=()=>$("photoIn").click();
 $("btnPhotoDel").onclick=()=>{st.photo="";save();loadPhoto();photoUI();updRec()};
-$("photoIn").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const im=new Image();
-  im.onload=()=>{const m=900,sc=Math.min(1,m/Math.max(im.width,im.height)),cv2=document.createElement("canvas");cv2.width=Math.round(im.width*sc);cv2.height=Math.round(im.height*sc);
-    cv2.getContext("2d").drawImage(im,0,0,cv2.width,cv2.height);st.photo=cv2.toDataURL("image/jpeg",.85);URL.revokeObjectURL(im.src);save();loadPhoto();photoUI();updRec()};
-  im.src=URL.createObjectURL(f);e.target.value=""};
+function setPhotoFrom(src,w,h){const m=900,sc=Math.min(1,m/Math.max(w,h)),cv2=document.createElement("canvas");cv2.width=Math.round(w*sc);cv2.height=Math.round(h*sc);
+  cv2.getContext("2d").drawImage(src,0,0,cv2.width,cv2.height);st.photo=cv2.toDataURL("image/jpeg",.85);save();loadPhoto();photoUI();updRec();
+  $("photoMsg").textContent="✅ 照片放好了，會出現在影片結尾的拍立得裡（連結版不會有照片）"}
+$("photoIn").onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;$("photoMsg").textContent="讀取照片中…";
+  try{if(window.createImageBitmap){const bm=await createImageBitmap(f);setPhotoFrom(bm,bm.width,bm.height);return}}catch(err){}
+  const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{setPhotoFrom(im,im.naturalWidth,im.naturalHeight);URL.revokeObjectURL(u)};
+  im.onerror=()=>{$("photoMsg").textContent="這張照片讀不到 😢 請換一張，或先截圖再選截圖"};im.src=u};
 loadPhoto();photoUI();
 function updRec(){const el=document.getElementById("pRec");if(el)el.textContent=`🎬 錄影片（${Math.round((recMs()+2700)/1000)}秒）`}
 function updCount(){updRec();const full=st.wishes.length>=SLOTS.length;$("count").textContent=`${st.wishes.length}/${SLOTS.length} 則祝福`;$("btnAdd").disabled=full;$("btnAdd").textContent=full?"樹上掛滿囉 🎉":"＋ 掛上一顆祝福"}
@@ -560,8 +564,9 @@ async function makeCard(){
 }
 let dl=null;
 try{if(window.claude&&claude.use)claude.use("downloads").then(n=>{dl=n}).catch(()=>{})}catch(e){}
+let outName="";
 $("btnShare").onclick=async()=>{
-  const name=`聖誕賀卡${st.to?"_給"+st.to:""}.png`;
+  const name=outName||`聖誕賀卡${st.to?"_給"+st.to:""}.png`;
   if(dl){try{await dl.save({filename:name,data:outBlob});$("outTip").textContent="已儲存！用 LINE 或 IG 傳給對方吧 🎄"}catch(e){if(!e||e.code!=="declined")$("outTip").textContent="這裡沒辦法直接下載，請長按上面的圖片儲存"}return}
   if(!window.claude){const a=document.createElement("a");a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();a.remove();return}
   $("outTip").textContent="長按（電腦按右鍵）上面的圖片，就能儲存再傳給對方";
@@ -726,7 +731,7 @@ $("btnCopyShare").onclick=()=>{if(!lastLink)$("btnLink").onclick();const u=$("sh
   copyTxt(`🎄 ${st.to||"你"}，我寫了一封聖誕信給你！\n點開之後，記得把樹上發光的吊飾一顆一顆點亮 ✨\n${u}\n—— ${st.from||""}`,"已複製分享文案 ✅")};
 
 /* ---------- QR Code 小卡 ---------- */
-$("btnQR").onclick=async()=>{
+$("btnQR").onclick=async()=>{$("dMsg").textContent="製作中…";
   if(!lastLink)$("btnLink").onclick();const url=$("shortUrl").value.trim()||lastLink;
   if(!window.qrcode){$("dMsg").textContent="QR Code 工具還沒載入，請稍等幾秒再按一次";return}
   let qr;try{qr=qrcode(0,url.length>600?"L":"M");qr.addData(url);qr.make()}catch(e){$("dMsg").textContent="連結太長做不成QR Code，請先做一個短網址貼上";return}
@@ -744,8 +749,8 @@ $("btnQR").onclick=async()=>{
   if(st.from){x.fillStyle="#e9c98a";x.font="40px 'Chiron GoRound TC','PingFang TC',sans-serif";x.fillText(`From ${st.from}`,Wc/2,by+box+180)}
   drawOrn(x,"star","#ffcf5a",150,1380,1.3,true);drawOrn(x,"gift","#e8484f",930,1380,1.3,true);drawOrn(x,"heart","#ff8fb1",Wc/2,1390,1.1,true);
   const blob=await new Promise(res=>c.toBlob(res,"image/png")),name=`QR小卡${st.to?"_給"+st.to:""}.png`;
-  if(dl){try{await dl.save({filename:name,data:blob})}catch(e){}return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$("dMsg").textContent="QR小卡已下載 ✅";
+  outBlob=blob;outName=name;$("outTitle").textContent="QR Code 小卡 🎴";$("preview").src=URL.createObjectURL(blob);
+  $("outTip").textContent="手機上：長按圖片 →「加入照片」就能存到相簿";open("mOut");$("dMsg").textContent="QR小卡做好了 ✅";
 };
 
 /* ---------- 收件人模式 ---------- */
