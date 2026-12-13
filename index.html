@@ -787,6 +787,9 @@ async function verifyCode(code){
     const c=await checkCert(raw);if(!c)return null;if(c.expired)return {ok:false,expired:true,exp:c.exp};
     const pub=c.pub,jwk={kty:"EC",crv:"P-256",x:bu(pub.slice(1,33)),y:bu(pub.slice(33,65)),d:bu(raw.slice(136,168)),ext:true};
     const priv=await crypto.subtle.importKey("jwk",jwk,ECA,false,["sign"]);
+    /* 確認私鑰真的對應這把公鑰：簽一段測試文字，再用公鑰驗證 */
+    const probe=crypto.getRandomValues(new Uint8Array(16)),pk=await crypto.subtle.importKey("raw",pub,ECA,false,["verify"]);
+    if(!await crypto.subtle.verify(ECS,pk,await crypto.subtle.sign(ECS,priv,probe),probe))return null;
     return {ok:true,exp:c.exp,id:c.id,priv,cert:raw.slice(0,136)};
   }catch(e){return null}
 }
