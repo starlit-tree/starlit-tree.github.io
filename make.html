@@ -95,7 +95,7 @@
     <label class="f">送給<input id="toName" maxlength="12" placeholder="例如：小美"></label>
     <label class="f">來自<input id="fromName" maxlength="12" placeholder="你的名字"></label>
   </div>
-  <label class="f">最後想說的真心話（放在結尾，可空白）<textarea id="endText" maxlength="80" style="height:80px" placeholder="例如：玩笑歸玩笑，謝謝你今年一直在我身邊 ❤️"></textarea></label>
+  <label class="f"><span id="endLbl">最後想說的真心話（放在結尾，可空白）</span><textarea id="endText" maxlength="80" style="height:80px" placeholder="例如：玩笑歸玩笑，謝謝你今年一直在我身邊 ❤️"></textarea></label>
   <div class="names">
     <label class="f">回憶日期／一句註記<input id="endDate" maxlength="20" placeholder="例：2021.12.24 第一次約會"></label>
     <div class="f" style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#c9b998;text-align:center">一張合照（只放進影片，連結不會有）
@@ -128,6 +128,9 @@
   <div id="recDot">● 錄影中</div>
   <div id="rctl" hidden>
     <button id="rMute" aria-label="音樂開關">🔊</button>
+    <div id="rExp" hidden style="position:absolute;left:20px;right:20px;top:36%;display:flex;flex-direction:column;gap:14px;text-align:center">
+      <div class="msg">這封聖誕信是<b>免費試玩版</b>，<br>已經在 12/27 過期囉 🥲</div>
+      <a class="btn main" id="rExpCta">🎄 我也要做一封聖誕信</a></div>
     <div id="rBottom">
       <button class="btn main" id="rFinal" hidden>看最後一句話 →</button>
       <div id="rEnd" hidden>
@@ -172,7 +175,7 @@
   <div class="sheet">
     <h2>🔓 解鎖完整版</h2>
     <div class="tip" id="ulWhy" style="color:#ffe6a8;font-size:14px"></div>
-    <div class="msg" style="font-size:16px;text-align:left;line-height:1.9">✅ 祝福最多 15 則（免費版 3 則）<br>✅ 專屬連結沒有浮水印<br>✅ 錄 MP4 影片（含音樂和合照）<br>✅ QR Code 小卡<br>⏳ 有效到 2027/1/31，期間可以做很多張</div>
+    <div class="msg" style="font-size:16px;text-align:left;line-height:1.9">✅ <b>送得出手</b>：連結沒有浮水印<br>✅ <b>連結永久有效</b>（免費試玩版只到 12/27）<br>✅ <b>MP4 影片永久保存</b>，可以直接轉傳、發限動<br>✅ QR Code 小卡<br>✅ 結尾真心話＋最多 15 則祝福<br>⏳ 解鎖後到 2027/1/31 前可以做很多張，做好的卡永久有效</div>
     <div class="tip" id="ulHow" style="font-size:15px"></div>
     <a class="btn sub" id="ulContact" target="_blank" rel="noopener" hidden>💬 到 IG 私訊購買</a>
     <label class="f">已經有解鎖連結？直接點它就好。或把連結／解鎖碼貼在這裡<input id="ulCode" placeholder="貼上解鎖連結或解鎖碼" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
@@ -234,7 +237,7 @@ try{st=JSON.parse(localStorage.getItem("xmas_tree_v2"))}catch(e){st=null}
 if(!st||!Array.isArray(st.wishes)) st={to:"",from:"",tree:"emerald",wishes:[{text:"聖誕快樂！願你新的一年天天都有好事發生 ✨",from:"聖誕老公公",type:"star",color:"#ffcf5a",slot:0}]};
 if(!TREES[st.tree]) st.tree="emerald";
 st.ostyle="mix";
-let NOSAVE=false,PAID=false,PAIDCODE="",PAIDEXP="",LINKPAID=false,DEMO=false;
+let EXPIRED=false,NOSAVE=false,PAID=false,PAIDCODE="",PAIDEXP="",LINKPAID=false,DEMO=false;
 const MAXW=()=>PAID?15:3;const save=()=>{if(NOSAVE)return;try{localStorage.setItem("xmas_tree_v2",JSON.stringify(st))}catch(e){}};
 
 /* ---------- 精靈圖 ---------- */
@@ -462,7 +465,10 @@ function drawScene(c,time,o={}){
     c.globalAlpha=1;
   }
   if(!o.still&&seq&&seq.k>600){const w=st.wishes[seq.i];caption(c,w,Math.max(0,Math.min(1,(seq.k-600)/400,seq.hold?1:(SD-seq.k)/350)))}
-  if(IM&&!o.still&&!LINKPAID&&!DEMO){c.save();c.textAlign="left";c.globalAlpha=.75;c.fillStyle="#fff3dc";c.font=`${TALL?32:26}px 'Chiron GoRound TC','PingFang TC',sans-serif`;c.fillText("✨ starlit-tree 免費版",36,TALL?70:52);c.restore()}
+  if(IM&&!o.still&&!LINKPAID&&!DEMO){c.save();let fs=TALL?38:30;const txt="✨ 祝福聖誕樹・免費試玩版｜starlit-tree.github.io";c.font=`600 ${fs}px 'Chiron GoRound TC','PingFang TC',sans-serif`;
+    {const mw=W-380,w0=c.measureText(txt).width+fs*1.6;if(w0>mw){fs=Math.floor(fs*mw/w0);c.font=`600 ${fs}px 'Chiron GoRound TC','PingFang TC',sans-serif`}}
+    const tw=c.measureText(txt).width+fs*1.6,th=fs*1.9,ty=TALL?Math.max(28,TY-130-th):14;c.fillStyle="rgba(4,8,22,.6)";rr(c,CX-tw/2,ty,tw,th,th/2);c.fill();c.strokeStyle="rgba(255,217,138,.6)";c.lineWidth=2;c.stroke();
+    c.textAlign="center";c.fillStyle="#ffe6a8";c.fillText(txt,CX,ty+th*.66);c.restore()}
   if(IM&&!o.still&&finT===null&&intro>=SEQ0&&revT.length<st.wishes.length){c.save();c.textAlign="center";c.globalAlpha=.6+.4*Math.sin(time/300);c.fillStyle="#ffe6a8";c.font=`${TALL?46:38}px 'Chiron GoRound TC','PingFang TC',sans-serif`;
     c.fillText(revT.length?`點下一顆發光的吊飾 ${revT.length+1}/${st.wishes.length} 👆`:`點樹上發光的吊飾 1/${st.wishes.length} 👆`,CX,revT.length&&TALL?FY+20:FY-20);c.restore()}
   if(fin>=300&&(playing||fin<FIN))endCard(c,Math.max(0,Math.min(1,(fin-300)/500,playing?1:(FIN-fin)/500)),fin);
@@ -600,7 +606,7 @@ function closePlay(){if(rec&&rec.state==="recording")return;stopMusic();playing=
 $("btnPlay").onclick=openPlay;$("pClose").onclick=closePlay;
 $("pReplay").onclick=()=>{letter=true;stopMusic()};
 function openLetter(ms){letter=false;openAt=performance.now();t0=reduce?-1e9:openAt;nextFw=2500;rotV=.0035;playMusic(ms)}
-pcv.onclick=e=>{if(rec&&rec.state==="recording")return;if(letter){ensureAudio();openLetter(IM?1800000:90000);return}if(IM){rTap(e);return}$("pctl").classList.toggle("hide")};
+pcv.onclick=e=>{if(rec&&rec.state==="recording")return;if(EXPIRED)return;if(letter){ensureAudio();openLetter(IM?1800000:90000);return}if(IM){rTap(e);return}$("pctl").classList.toggle("hide")};
 let vidBlob=null,vidExt="mp4";
 $("pRec").onclick=()=>{if(!PAID){closePlay();openUnlock("錄 MP4 影片是完整版的功能");return}
   if(!pcv.captureStream||!window.MediaRecorder){$("pMsg").textContent="這個瀏覽器不支援直接錄影，請點畫面隱藏按鈕後用手機螢幕錄影";return}
@@ -730,20 +736,20 @@ $("tplChips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const k
 /* ---------- 專屬連結 ---------- */
 const b64e=str=>btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=code=>{let b=code.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";return decodeURIComponent(escape(atob(b)))};
-function packData(){return b64e(JSON.stringify({v:1,t:st.to,f:st.from,tr:st.tree,m:st.music,et:st.endText||"",ed:st.endDate||"",w:st.wishes.slice(0,PAID?15:3).map(w=>[w.text,w.from||"",w.type,w.color,w.slot])}))}
+function packData(){return b64e(JSON.stringify({v:1,ts:PAID?0:Math.floor(Date.now()/1000),t:st.to,f:st.from,tr:st.tree,m:st.music,et:PAID?(st.endText||""):"",ed:PAID?(st.endDate||""):"",w:st.wishes.slice(0,PAID?15:3).map(w=>[w.text,w.from||"",w.type,w.color,w.slot])}))}
 function unpack(code){
   const d=JSON.parse(b64d(code));if(!d||d.v!==1)throw 0;
   const S=(x,n)=>String(x==null?"":x).slice(0,n),types=ORN.map(o=>o[0]),used=new Set();
   const wishes=(Array.isArray(d.w)?d.w:[]).slice(0,SLOTS.length).map(a=>{let slot=Math.max(0,Math.min(SLOTS.length-1,parseInt(a[4])||0));while(used.has(slot))slot=(slot+1)%SLOTS.length;used.add(slot);
     return {text:S(a[0],60),from:S(a[1],12),type:types.includes(a[2])?a[2]:"ball",color:/^#[0-9a-f]{6}$/i.test(a[3])?a[3]:"#ffcf5a",slot}});
-  return {to:S(d.t,12),from:S(d.f,12),tree:TREES[d.tr]?d.tr:"emerald",music:SONGS[d.m]?d.m:"wishmix",endText:S(d.et,80),endDate:S(d.ed,20),photo:"",wishes,ostyle:"mix"};
+  return {ts:+d.ts||0,to:S(d.t,12),from:S(d.f,12),tree:TREES[d.tr]?d.tr:"emerald",music:SONGS[d.m]?d.m:"wishmix",endText:S(d.et,80),endDate:S(d.ed,20),photo:"",wishes,ostyle:"mix"};
 }
 const siteBase=()=>location.origin+location.pathname.replace(/[^/]*$/,"");
 const MAKER=/make/i.test(location.pathname.split("/").pop());
 let lastLink="";
 async function copyTxt(t,ok){try{await navigator.clipboard.writeText(t);$("dMsg").textContent=ok}catch(e){$("dMsg").textContent="複製失敗，請長按上面的文字手動複製"}}
 $("btnLink").onclick=async()=>{const c=packData();let tail="";if(PAID&&PAIDKEY){try{tail="&s="+await signCard(c)}catch(e){}}lastLink=siteBase()+"#c="+c+tail;$("linkOut").value=lastLink;
-  $("dMsg").textContent=!PAID&&st.wishes.length>3?"連結做好了！免費版只會放前 3 則祝福，而且有浮水印":!PAID?"連結做好了！免費版的連結會有小浮水印，解鎖後就沒有了":"連結做好了！複製傳給對方吧 🎄"};
+  $("dMsg").textContent=PAID?"連結做好了！複製傳給對方吧 🎄":`連結做好了！免費版${st.wishes.length>3?"只放前 3 則祝福、":""}${st.endText?"不含真心話、":""}有浮水印，而且只能看到 12/27，解鎖完整版就沒有這些限制`};
 $("btnCopyLink").onclick=async()=>{await $("btnLink").onclick();copyTxt(lastLink,"已複製專屬連結 ✅")};
 $("btnCopyShare").onclick=async()=>{await $("btnLink").onclick();const u=$("shortUrl").value.trim()||lastLink;
   copyTxt(`🎄 ${st.to||"你"}，我寫了一封聖誕信給你！\n點開之後，記得把樹上發光的吊飾一顆一顆點亮 ✨\n${u}\n—— ${st.from||""}`,"已複製分享文案 ✅")};
@@ -794,11 +800,12 @@ async function verifyCode(code){
   }catch(e){return null}
 }
 async function signCard(c){const sig=new Uint8Array(await crypto.subtle.sign(ECS,PAIDKEY.priv,new TextEncoder().encode(c)));const out=new Uint8Array(200);out.set(PAIDKEY.cert);out.set(sig,136);return bu(out)}
-async function verifyCard(c,sTok){try{const raw=ub(sTok);if(raw.length!==200)return false;const cert=await checkCert(raw);if(!cert||cert.expired)return false;
+async function verifyCard(c,sTok){try{const raw=ub(sTok);if(raw.length!==200)return false;const cert=await checkCert(raw);if(!cert)return false;
   const pk=await crypto.subtle.importKey("raw",cert.pub,ECA,false,["verify"]);return await crypto.subtle.verify(ECS,pk,raw.slice(136,200),new TextEncoder().encode(c))}catch(e){return false}}
 let PAIDKEY=null;
 function setPaid(code,v){PAID=true;PAIDCODE=code;PAIDKEY=v;PAIDEXP=`${v.exp.getFullYear()}/${v.exp.getMonth()+1}/${v.exp.getDate()}`;try{localStorage.setItem("st_code",code)}catch(e){}updCount();planUI()}
-function planUI(){if(IM)return;$("planTxt").innerHTML=PAID?`✅ 已解鎖完整版（有效到 ${PAIDEXP}）`:`目前是 <b>免費試玩版</b>：最多 3 則祝福、連結有小浮水印<br>解鎖完整版 ${SHOP.price}：15 則祝福・無浮水印・MP4 影片・QR 小卡`;
+function planUI(){if(IM)return;$("planTxt").innerHTML=PAID?`✅ 已解鎖完整版（有效到 ${PAIDEXP}）`:`目前是 <b>免費試玩版</b>：連結有浮水印，<b>只能看到 12/27</b><br>解鎖完整版 ${SHOP.price}：無浮水印・連結永久有效・MP4 影片永久保存・QR 小卡・真心話`;
+  $("endLbl").innerHTML=PAID?"最後想說的真心話（放在結尾，可空白）":"最後想說的真心話 <b style=\"color:#ffd98a\">🔒 完整版才會出現在連結裡</b>";
   $("btnUnlock").hidden=PAID;$("btnUnlock").textContent=`🔓 解鎖完整版 ${SHOP.price}`}
 function openUnlock(why){$("ulWhy").textContent=why||"";$("ulHow").textContent=SHOP.how;$("ulContact").hidden=!SHOP.url;if(SHOP.url)$("ulContact").href=SHOP.url;$("ulMsg").textContent="";open("mUnlock")}
 $("btnUnlock").onclick=()=>openUnlock("");
@@ -821,7 +828,8 @@ function startRecipient(data){
   document.body.classList.add("recipient");document.title=`給${st.to||"你"}的一封聖誕信`;
   const who=st.from||"寄件人";$("rHug").textContent=`🤗 給${who}一個擁抱`;$("rReply").textContent=`💌 回覆${who}`;
   $("rReply").href="https://line.me/R/share?text="+encodeURIComponent(`我收到你的聖誕信了！🎄 謝謝你～給你一個大大的擁抱 🤗\n—— ${st.to||""}`);
-  const cta=$("rCta");cta.href=siteBase()+"make.html";
+  const cta=$("rCta");cta.href=siteBase()+"make.html";$("rExpCta").href=siteBase()+"make.html";
+  if(EXPIRED){$("rExp").hidden=false;$("rBottom").hidden=true;letter=false;document.title="這封聖誕信過期了"}
   if(LINKPAID&&!DEMO){cta.textContent="把你的話也藏進一棵聖誕樹 ✨";cta.className="tip wide";cta.style.cssText="display:block;text-align:center;color:#e9d9b8;text-decoration:underline;padding:8px"}
   $("rctl").hidden=false;openPlay();ensureFonts();
 }
@@ -837,7 +845,7 @@ function rTap(e){
 }
 if(/debug/.test(location.search))window.__dbg={hits:()=>hits,PH:()=>PH,paid:()=>LINKPAID};
 (async()=>{const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)(?:&s=([A-Za-z0-9_-]+))?/);let d=null;if(m){try{d=unpack(m[1])}catch(e){}}
-  if(d){LINKPAID=m[2]?await verifyCard(m[1],m[2]):false;if(!LINKPAID)d.wishes=d.wishes.slice(0,3);startRecipient(d)}
+  if(d){LINKPAID=m[2]?await verifyCard(m[1],m[2]):false;if(!LINKPAID){d.wishes=d.wishes.slice(0,3);d.endText="";d.endDate="";EXPIRED=Date.now()>Date.UTC(2026,11,27,15,59,59)}startRecipient(d)}
   else if(!MAKER){DEMO=true;const T=TPL.couple,slots=[1,4,8];startRecipient({to:"你",from:"小編",tree:"emerald",music:"wishmix",endText:"這是一封示範聖誕信。把你想說的話，也藏進一棵聖誕樹裡吧 🎄",endDate:"",photo:"",ostyle:"mix",
     wishes:[["聖誕快樂！願你新的一年天天都有好事發生 ✨","star",4],["謝謝你這一年的努力，辛苦了","heart",10],["明年也要一起吃很多好吃的 🍜","gift",0]].map(([text,type,ci],j)=>({text,from:"小編",type,color:COLORS[ci],slot:slots[j]}))});
     $("rReply").hidden=true;$("rReply").style.display="none"}
