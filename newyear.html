@@ -73,6 +73,9 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 #play{position:fixed;inset:0;background:#000;z-index:30;display:none}
 #play.on{display:block}
 #stage{position:relative;margin:0 auto;height:100%;width:100%;max-width:62vh}
+#wm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-30deg);font-size:clamp(26px,7vw,54px);font-weight:700;letter-spacing:3px;white-space:nowrap;color:rgba(255,255,255,.3);pointer-events:none;z-index:5;text-shadow:0 0 6px rgba(0,0,0,.6)}
+#wm .wm1{display:block}
+#wm .wm2{display:block;font-size:.5em;letter-spacing:2px;margin-top:.4em}
 #cv{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .pbtn{position:absolute;top:12px;width:44px;height:44px;border-radius:50%;background:rgba(10,12,30,.6);border:1px solid var(--line);color:#fff;font-size:18px;cursor:pointer;z-index:2}
 #pClose{left:12px}
@@ -137,6 +140,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 
 <div id="play"><div id="stage">
   <canvas id="cv" aria-label="跨年煙火"></canvas>
+  <div id="wm" hidden><span class="wm1">✦ starlit-tree 跨年煙火</span><span class="wm2">預覽版．解鎖後無浮水印</span></div>
   <button class="pbtn" id="pClose" aria-label="關閉">✕</button>
   <div id="recDot" hidden>● 錄影中</div>
   <div id="pEnd" hidden>
@@ -163,11 +167,11 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <h2>🔓 解鎖跨年煙火信</h2>
   <div class="tip" id="ulWhy" style="color:#ffe6a8;font-size:15px"></div>
   <div class="msg">✅ 產生專屬連結，跨年前鎖住、0 點準時開放<br>✅ 祝福煙火最多 8 顆＋自訂字＋真心話<br>✅ 錄成影片，發 IG、限動<br>✅ QR Code 小卡<br>⏳ 解鎖後到 2027/1/31 前可以做很多封，送出的信永久有效</div>
-  <div class="tip" id="ulHow" style="font-size:15px"></div>
-  <label class="f">收信 Email（解鎖連結會寄到這裡）<input id="buyMail" type="email" placeholder="例：you@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
-  <button class="btn pink" id="buyGo">💳 付款 NT$99</button>
-  <div class="tip" id="buyMsg"></div>
-  <a class="btn pink" id="ulContact" target="_blank" rel="noopener">💬 到 IG 私訊購買</a>
+  <div class="tip" id="ulHow" style="font-size:16px;font-weight:700;color:#ffe6a8;line-height:1.7"></div>
+  <a class="btn pink" id="buyGo" href="https://a.ecpay.tw/ftE6" target="_blank" rel="noopener">💳 付款 NT$99</a>
+  <div class="tip" style="font-size:16px;font-weight:700;color:#ffe6a8;line-height:1.7">付款後請私訊 IG @starlit_tree，附上付款成功畫面，我們會把解鎖連結回傳給你。</div>
+  <div class="tip" style="font-size:14px;color:#ffe6a8">限量 2000 份，售完為止。<br>販售至 2027/1/1 23:59 截止，逾時不再販售。<br>解鎖後可使用至 2027/1/31。</div>
+  <a class="btn pink" id="ulContact" target="_blank" rel="noopener">💬 已付款？到 IG 索取解鎖連結</a>
   <label class="f">已經有解鎖連結？直接點它就好。或把連結／解鎖碼貼在這裡<input id="ulCode" placeholder="貼上解鎖連結或解鎖碼" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <button class="btn main" id="ulGo">解鎖</button>
   <div class="tip" id="ulMsg"></div>
@@ -544,7 +548,7 @@ function ensureFonts(){if(!document.fonts)return Promise.resolve();const s=allTe
 
 /* ---------- 播放器 ---------- */
 async function openPlayer(mode){PMODE=mode;AUTO=mode==="record";await ensureFonts();Object.keys(SHAPES).filter(k=>k.startsWith("name:")).forEach(k=>{delete SHAPES[k];delete SCV[k]});
-  $("play").classList.add("on");document.body.classList.add("playing");$("pClose").hidden=mode==="recipient"||mode==="record";$("pEnd").hidden=true;$("pBad").hidden=true;const rcp=mode==="recipient";$("pReply").hidden=!rcp||location.hash==="#demo";$("pCta").hidden=!rcp;$("pAgain").style.gridColumn=rcp&&location.hash!=="#demo"?"":"1/-1";
+  $("play").classList.add("on");document.body.classList.add("playing");$("pClose").hidden=mode==="recipient"||mode==="record";$("wm").hidden=mode!=="preview"||PAID;$("pEnd").hidden=true;$("pBad").hidden=true;const rcp=mode==="recipient";$("pReply").hidden=!rcp||location.hash==="#demo";$("pCta").hidden=!rcp;$("pAgain").style.gridColumn=rcp&&location.hash!=="#demo"?"":"1/-1";
   await new Promise(r=>requestAnimationFrame(r));layout();resetRun(mode!=="record");READY=true}
 function closePlayer(){if(rec&&rec.state==="recording")return;S="off";READY=false;$("play").classList.remove("on");document.body.classList.remove("playing")}
 $("pClose").onclick=closePlayer;
@@ -569,7 +573,7 @@ $("vSave").onclick=()=>saveBlob(vidBlob,`跨年煙火${CARD.to?"_給"+CARD.to:""
 /* ---------- 解鎖（數位簽章） ---------- */
 const PUB={"kty": "EC", "crv": "P-256", "x": "kHNPQiqF-_VSOrnAxs4oE5H46eyF9B-qfYJ8FC-5sts", "y": "vnq1J2VkX_SFL4HX11MiWwrsGl5z3dCZoX1W37A6QVc"};
 const PLAN=2;
-const SHOP={price:"NT$99",how:"輸入 Email 後付款 NT$99，付款完成會自動寄出解鎖連結，付款成功頁也會直接顯示",url:"https://ig.me/m/starlit_tree"};
+const SHOP={price:"NT$99",how:"付款 NT$99 後，私訊 IG @starlit_tree 附上付款成功畫面，我們會把解鎖連結回傳給你",url:"https://ig.me/m/starlit_tree"};
 const ub=x=>{let b=x.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";return Uint8Array.from(atob(b),ch=>ch.charCodeAt(0))};
 const bu=v=>btoa(String.fromCharCode(...v)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const ECA={name:"ECDSA",namedCurve:"P-256"},ECS={name:"ECDSA",hash:"SHA-256"};
@@ -590,24 +594,6 @@ $("btnUnlock").onclick=()=>openUnlock("");
 $("ulGo").onclick=async()=>{const cd=(($("ulCode").value.match(/ST-[A-Za-z0-9_-]+/)||[""])[0]);$("ulMsg").textContent="驗證中…";const v=await verifyCode(cd);
   if(v&&v.ok){setPaid(cd,v);$("ulMsg").textContent="🎉 解鎖成功！";setTimeout(close,900)}else $("ulMsg").textContent=v&&v.expired?"這組解鎖碼已經過期了":"解鎖碼不正確（聖誕版的解鎖碼不能用在跨年版喔）"};
 
-/* ---------- 付款（綠界） ---------- */
-const PAY_URL="https://script.google.com/macros/s/AKfycbzLY_WGloxvic1aqX-5nVBaufJVhCRoMNl2hEgfiUDL--llIG0PH7cwHdsfKpVNCDHplg/exec";
-function goPay(){
-  const email=($("buyMail").value||"").trim(),msg=$("buyMsg");
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent="請填寫正確的 Email";return}
-  msg.textContent="前往付款中…";
-  const cb="cb"+Date.now();
-  window[cb]=function(d){
-    const f=document.createElement("form");f.method="POST";f.action=d.action;f.style.display="none";
-    for(const k in d.params){const i=document.createElement("input");i.type="hidden";i.name=k;i.value=d.params[k];f.appendChild(i)}
-    document.body.appendChild(f);f.submit();
-  };
-  const s=document.createElement("script");
-  s.src=PAY_URL+"?action=params&callback="+cb+"&email="+encodeURIComponent(email);
-  s.onerror=()=>{msg.textContent="連線失敗，請稍後再試"};
-  document.body.appendChild(s);
-}
-$("buyGo").onclick=goPay;
 
 /* ---------- 專屬連結＋QR ---------- */
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
