@@ -523,10 +523,14 @@ function openEdit(i){editing=i;const w=CARD.wishes[i];$("addTitle").textContent=
 $("btnAdd").onclick=()=>openEdit(-1);
 $("wishList").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.e)openEdit(+b.dataset.e);if(b.dataset.d){CARD.wishes.splice(+b.dataset.d,1);save();renderList()}};
 $("btnSave").onclick=()=>{const text=$("wText").value.trim();if(!text){$("wText").focus();return}const w=[text,pick.s,pick.c];if(editing>=0)CARD.wishes[editing]=w;else CARD.wishes.push(w);save();renderList();close()};
-function renderMark(){const m=Array.from(CARD.mark||"").slice(0,2).join("");$("markIn").value=m;
+function renderMark(){const m=Array.from(CARD.mark||"").slice(0,2).join("");if(!mComp&&document.activeElement!==$("markIn"))$("markIn").value=m;
   $("markColors").innerHTML=COLORS.map((cl,i)=>`<button class="${(CARD.mc??6)===i?"on":""}" data-c="${i}" style="background:${cl}" aria-label="${CNAME[i]}"></button>`).join("");
   ensureFonts().then(()=>{const k=m?"name:"+m:"heart";delete SHAPES[k];delete SCV[k];Object.keys(NC).forEach(z=>{if(z.startsWith(k))delete NC[z]});iconTo($("markCv"),k,COLORS[CARD.mc??6])})}
-$("markIn").oninput=e=>{const v=Array.from(e.target.value.replace(/\s/g,"")).slice(0,2).join("");if(v!==e.target.value)e.target.value=v;CARD.mark=v;save();clearTimeout(window._mt);window._mt=setTimeout(renderMark,250)};
+let mComp=false;
+function setMark(el){const raw=el.value;const v=Array.from(raw.replace(/\s/g,"")).slice(0,2).join("");CARD.mark=v;save();clearTimeout(window._mt);window._mt=setTimeout(renderMark,250)}
+$("markIn").addEventListener("compositionstart",()=>{mComp=true});
+$("markIn").addEventListener("compositionend",e=>{mComp=false;setMark(e.target)});
+$("markIn").oninput=e=>{if(mComp)return;const v=Array.from(e.target.value.replace(/\s/g,"")).slice(0,2).join("");if(v!==e.target.value)e.target.value=v;setMark(e.target)};
 $("markColors").onclick=e=>{const b=e.target.closest("button");if(!b)return;CARD.mc=+b.dataset.c;save();renderMark()};
 $("toName").oninput=e=>{CARD.to=e.target.value.trim();save()};
 $("endText").oninput=e=>{CARD.end=e.target.value.trim();$("endLen").textContent=Array.from(e.target.value).length;save()};
